@@ -1,4 +1,4 @@
-use sunscreen_compiler::{types::*, *};
+use sunscreen_compiler::{types::bfv::Unsigned, types::Cipher, *};
 
 type CipherUnsigned = Cipher<Unsigned>;
 
