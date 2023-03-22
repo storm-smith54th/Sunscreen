@@ -251,6 +251,8 @@ impl Mul<&GpuScalarVec> for &GpuRistrettoPointVec {
 impl Mul<Scalar> for GpuRistrettoPointVec {
     type Output = Self;
 
+    // Clippy doesn't know what it's talking about. We want to call the &,&
+    // variant
     #[allow(clippy::op_ref)]
     fn mul(self, rhs: Scalar) -> Self::Output {
         &self * &rhs
@@ -268,6 +270,8 @@ impl Mul<&Scalar> for GpuRistrettoPointVec {
 impl Mul<Scalar> for &GpuRistrettoPointVec {
     type Output = GpuRistrettoPointVec;
 
+    // Clippy doesn't know what it's talking about. Remove the ref and this
+    // becomes infinite recursion.
     #[allow(clippy::op_ref)]
     fn mul(self, rhs: Scalar) -> Self::Output {
         self * &rhs
@@ -612,64 +616,5 @@ mod tests {
             assert_eq!(b6.get(i), Scalar::from(3u8) * -p);
             assert_eq!(b7.get(i), Scalar::from(4u8) * -p);
         }
-    }
-}
-
-#[cfg(all(test, feature = "nightly-features"))]
-mod benches {
-    use std::time::Instant;
-    extern crate test;
-
-    use curve25519_dalek::scalar::Scalar;
-    use rand::thread_rng;
-
-    use super::*;
-    use rayon::prelude::*;
-    use test::Bencher;
-
-    #[bench]
-    fn bench_scalar_mul_ristretto_points(_: &mut Bencher) {
-        const LEN: usize = 256 * 1024;
-
-        let mut a = Vec::with_capacity(LEN);
-        let mut b = Vec::with_capacity(LEN);
-
-        for _ in 0..LEN {
-            a.push(RistrettoPoint::random(&mut thread_rng()));
-            b.push(Scalar::random(&mut thread_rng()))
-        }
-
-        let a_gpu = GpuRistrettoPointVec::new(&a);
-        let b_gpu = GpuScalarVec::new(&b);
-
-        println!("Benchmarking...");
-
-        let now = Instant::now();
-
-        let _ = &a_gpu * &b_gpu;
-
-        println!(
-            "GPU: {} sm/s",
-            a_gpu.len() as f64 / now.elapsed().as_secs_f64()
-        );
-    }
-
-    #[bench]
-    fn bench_scalar_mul_ristretto_points_cpu(_: &mut Bencher) {
-        const LEN: usize = 256 * 1024;
-
-        let mut a = Vec::with_capacity(LEN);
-        let mut b = Vec::with_capacity(LEN);
-
-        for _ in 0..LEN {
-            a.push(RistrettoPoint::random(&mut thread_rng()));
-            b.push(Scalar::random(&mut thread_rng()))
-        }
-
-        let now = Instant::now();
-
-        let _: Vec<RistrettoPoint> = a.par_iter().zip(b.par_iter()).map(|(x, y)| x * y).collect();
-
-        println!("CPU: {} sm/s", a.len() as f64 / now.elapsed().as_secs_f64());
     }
 }
