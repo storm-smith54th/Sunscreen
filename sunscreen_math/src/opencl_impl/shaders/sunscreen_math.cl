@@ -1145,7 +1145,7 @@ kernel void scalar_sub(
     global u32* c,
     u32 len
 ) {
-    u32 tid = get_local_id(0);
+    u32 tid = get_global_id(0);
 
     if (tid < len) {
         Scalar29 t_a = Scalar29_unpack(a, tid, len);
